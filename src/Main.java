@@ -1,11 +1,11 @@
 
 import java.io.IOException;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Scanner;
 
 public class Main {
     private static final String SAVE_FILE = "novels.csv";
+    private static final String EXPORT_FILE = "goodreads_export.csv";
 
     public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
@@ -28,7 +28,8 @@ public class Main {
             System.out.println("2. View my library");
             System.out.println("3. Update reading progress");
             System.out.println("4. Save library");
-            System.out.println("5. Exit");
+            System.out.println("5. Export to Goodreads CSV");
+            System.out.println("6. Exit");
             System.out.print("Choose an option: ");
 
             if (!scanner.hasNextLine()) {
@@ -51,6 +52,9 @@ public class Main {
                     saveLibrary(novels);
                     break;
                 case "5":
+                    exportGoodreads(novels);
+                    break;
+                case "6":
                     running = false;
                     break;
                 default:
@@ -82,13 +86,14 @@ public class Main {
             }
         }
 
-        Integer total = readNumber(scanner, "Total chapters: ", 1,
-                Integer.MAX_VALUE);
+        Integer total = readNumber(scanner, "Total chapters: ",
+                1, Integer.MAX_VALUE);
         if (total == null) {
             return;
         }
 
-        Integer current = readNumber(scanner, "Current chapter: ", 0, total);
+        Integer current = readNumber(scanner, "Current chapter: ",
+                0, total);
         if (current == null) {
             return;
         }
@@ -121,7 +126,6 @@ public class Main {
 
         Integer selection = readNumber(scanner, "Select novel number: ",
                 1, novels.size());
-
         if (selection == null) {
             return;
         }
@@ -130,7 +134,6 @@ public class Main {
 
         Integer chapter = readNumber(scanner, "New chapter: ",
                 0, selected.getTotalChapters());
-
         if (chapter == null) {
             return;
         }
@@ -138,6 +141,23 @@ public class Main {
         selected.updateChapter(chapter);
         System.out.println("Progress updated!");
         saveLibrary(novels);
+    }
+
+    private static void exportGoodreads(List<Novel> novels) {
+        if (novels.isEmpty()) {
+            System.out.println("Your library is empty. Add a novel first.");
+            return;
+        }
+
+        try {
+            GoodreadsExporter.export(EXPORT_FILE, novels);
+            System.out.println("Goodreads CSV exported successfully!");
+            System.out.println("File saved as: " + EXPORT_FILE);
+            System.out.println("Note: Add book identifiers before attempting");
+            System.out.println("to import this CSV into Goodreads.");
+        } catch (IOException e) {
+            System.out.println("Could not export CSV: " + e.getMessage());
+        }
     }
 
     private static Integer readNumber(Scanner scanner, String prompt,
@@ -158,8 +178,8 @@ public class Main {
                     return number;
                 }
             } catch (NumberFormatException e) {
-                // Invalid numbers are handled with the same message as
-                // out-of-range values so the user can simply retry.
+                // Treat invalid numbers and out-of-range values the same
+                // so users can retry without the program crashing.
             }
 
             System.out.println("Enter a valid number between "
