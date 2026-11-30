@@ -31,7 +31,8 @@ public class Main {
             System.out.println("4. Save library");
             System.out.println("5. Export to Goodreads CSV");
             System.out.println("6. Import from NovelPhoenix");
-            System.out.println("7. Exit");
+            System.out.println("7. View Reading Statistics");
+            System.out.println("8. Exit");
             System.out.print("Choose an option: ");
 
             if (!scanner.hasNextLine()) {
@@ -60,6 +61,9 @@ public class Main {
                     importNovelPhoenix(scanner, novels);
                     break;
                 case "7":
+                    ReadingStats.showStats(novels);
+                    break;
+                case "8":
                     running = false;
                     break;
                 default:
@@ -73,6 +77,7 @@ public class Main {
 
     private static void addNovel(Scanner scanner, List<Novel> novels) {
         System.out.print("Novel title: ");
+
         if (!scanner.hasNextLine()) {
             return;
         }
@@ -93,12 +98,14 @@ public class Main {
 
         Integer total = readNumber(scanner, "Total chapters: ",
                 1, Integer.MAX_VALUE);
+
         if (total == null) {
             return;
         }
 
         Integer current = readNumber(scanner, "Current chapter: ",
                 0, total);
+
         if (current == null) {
             return;
         }
@@ -160,7 +167,7 @@ public class Main {
 
         String filename = scanner.nextLine().trim();
 
-        // Windows sometimes includes quotation marks when copying file paths.
+        // Windows may include quotes around copied file paths.
         if (filename.length() >= 2
                 && filename.startsWith("\"")
                 && filename.endsWith("\"")) {
@@ -193,8 +200,8 @@ public class Main {
                     novels.add(newNovel);
                     added++;
                 } else {
-                    // Replace the old entry so updated chapter totals are
-                    // preserved along with the new reading progress.
+                    // Replace the entry so changes to total chapter counts
+                    // are saved alongside the latest reading progress.
                     novels.set(existingIndex, newNovel);
                     updated++;
                 }
