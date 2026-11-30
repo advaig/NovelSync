@@ -388,7 +388,7 @@ This approach keeps the application functional without needing account authentic
 
 A 3-4 minute video walkthrough demonstrates the NovelSync application, its main features, the implementation, and possible future improvements.
 
-Video walkthrough: [Add YouTube link here]
+Video walkthrough: [Watch the NovelSync Demo](https://youtu.be/sOjMWa44KZM)
 
 ## Project Documentation
 
