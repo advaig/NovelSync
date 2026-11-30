@@ -1,5 +1,6 @@
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
 import java.util.List;
 import java.util.Scanner;
 
@@ -29,7 +30,8 @@ public class Main {
             System.out.println("3. Update reading progress");
             System.out.println("4. Save library");
             System.out.println("5. Export to Goodreads CSV");
-            System.out.println("6. Exit");
+            System.out.println("6. Import from NovelPhoenix");
+            System.out.println("7. Exit");
             System.out.print("Choose an option: ");
 
             if (!scanner.hasNextLine()) {
@@ -55,6 +57,9 @@ public class Main {
                     exportGoodreads(novels);
                     break;
                 case "6":
+                    importNovelPhoenix(scanner, novels);
+                    break;
+                case "7":
                     running = false;
                     break;
                 default:
@@ -126,6 +131,7 @@ public class Main {
 
         Integer selection = readNumber(scanner, "Select novel number: ",
                 1, novels.size());
+
         if (selection == null) {
             return;
         }
@@ -134,6 +140,7 @@ public class Main {
 
         Integer chapter = readNumber(scanner, "New chapter: ",
                 0, selected.getTotalChapters());
+
         if (chapter == null) {
             return;
         }
@@ -141,6 +148,69 @@ public class Main {
         selected.updateChapter(chapter);
         System.out.println("Progress updated!");
         saveLibrary(novels);
+    }
+
+    private static void importNovelPhoenix(Scanner scanner,
+                                            List<Novel> novels) {
+        System.out.print("Path to NovelPhoenix HTML file: ");
+
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+
+        String filename = scanner.nextLine().trim();
+
+        // Windows sometimes includes quotation marks when copying file paths.
+        if (filename.length() >= 2
+                && filename.startsWith("\"")
+                && filename.endsWith("\"")) {
+            filename = filename.substring(1, filename.length() - 1);
+        }
+
+        if (filename.isEmpty()) {
+            System.out.println("Please enter a file path.");
+            return;
+        }
+
+        try {
+            List<Novel> imported = NovelPhoenixImporter.importFile(filename);
+
+            int added = 0;
+            int updated = 0;
+
+            for (Novel newNovel : imported) {
+                int existingIndex = -1;
+
+                for (int i = 0; i < novels.size(); i++) {
+                    if (novels.get(i).getTitle()
+                            .equalsIgnoreCase(newNovel.getTitle())) {
+                        existingIndex = i;
+                        break;
+                    }
+                }
+
+                if (existingIndex == -1) {
+                    novels.add(newNovel);
+                    added++;
+                } else {
+                    // Replace the old entry so updated chapter totals are
+                    // preserved along with the new reading progress.
+                    novels.set(existingIndex, newNovel);
+                    updated++;
+                }
+            }
+
+            System.out.println("NovelPhoenix import successful!");
+            System.out.println("New novels: " + added);
+            System.out.println("Updated novels: " + updated);
+            System.out.println("Total in library: " + novels.size());
+
+            saveLibrary(novels);
+
+        } catch (IOException | InvalidPathException e) {
+            System.out.println("Import failed: " + e.getMessage());
+            System.out.println("Check that the HTML file exists and is valid.");
+        }
     }
 
     private static void exportGoodreads(List<Novel> novels) {
@@ -178,8 +248,7 @@ public class Main {
                     return number;
                 }
             } catch (NumberFormatException e) {
-                // Treat invalid numbers and out-of-range values the same
-                // so users can retry without the program crashing.
+                // Invalid input and out-of-range numbers share a retry prompt.
             }
 
             System.out.println("Enter a valid number between "
