@@ -1,0 +1,178 @@
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class Main {
+    private static final String SAVE_FILE = "novels.csv";
+
+    public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        List<Novel> novels;
+
+        try {
+            novels = NovelStorage.load(SAVE_FILE);
+        } catch (IOException e) {
+            System.out.println("Could not load your library: " + e.getMessage());
+            return;
+        }
+
+        System.out.println("Welcome to NovelSync!");
+
+        boolean running = true;
+
+        while (running) {
+            System.out.println("\n=== NovelSync ===");
+            System.out.println("1. Add a novel");
+            System.out.println("2. View my library");
+            System.out.println("3. Update reading progress");
+            System.out.println("4. Save library");
+            System.out.println("5. Exit");
+            System.out.print("Choose an option: ");
+
+            if (!scanner.hasNextLine()) {
+                break;
+            }
+
+            String choice = scanner.nextLine().trim();
+
+            switch (choice) {
+                case "1":
+                    addNovel(scanner, novels);
+                    break;
+                case "2":
+                    viewLibrary(novels);
+                    break;
+                case "3":
+                    updateProgress(scanner, novels);
+                    break;
+                case "4":
+                    saveLibrary(novels);
+                    break;
+                case "5":
+                    running = false;
+                    break;
+                default:
+                    System.out.println("Invalid option, try again.");
+            }
+        }
+
+        System.out.println("Goodbye!");
+        scanner.close();
+    }
+
+    private static void addNovel(Scanner scanner, List<Novel> novels) {
+        System.out.print("Novel title: ");
+        if (!scanner.hasNextLine()) {
+            return;
+        }
+
+        String title = scanner.nextLine().trim();
+
+        if (title.isEmpty()) {
+            System.out.println("Title cannot be empty.");
+            return;
+        }
+
+        for (Novel novel : novels) {
+            if (novel.getTitle().equalsIgnoreCase(title)) {
+                System.out.println("That novel is already in your library.");
+                return;
+            }
+        }
+
+        Integer total = readNumber(scanner, "Total chapters: ", 1,
+                Integer.MAX_VALUE);
+        if (total == null) {
+            return;
+        }
+
+        Integer current = readNumber(scanner, "Current chapter: ", 0, total);
+        if (current == null) {
+            return;
+        }
+
+        novels.add(new Novel(title, current, total));
+        System.out.println("Novel added!");
+        saveLibrary(novels);
+    }
+
+    private static void viewLibrary(List<Novel> novels) {
+        if (novels.isEmpty()) {
+            System.out.println("Your library is empty.");
+            return;
+        }
+
+        System.out.println("\n=== Your Library ===");
+
+        for (int i = 0; i < novels.size(); i++) {
+            System.out.println((i + 1) + ". " + novels.get(i));
+        }
+    }
+
+    private static void updateProgress(Scanner scanner, List<Novel> novels) {
+        if (novels.isEmpty()) {
+            System.out.println("Add a novel first.");
+            return;
+        }
+
+        viewLibrary(novels);
+
+        Integer selection = readNumber(scanner, "Select novel number: ",
+                1, novels.size());
+
+        if (selection == null) {
+            return;
+        }
+
+        Novel selected = novels.get(selection - 1);
+
+        Integer chapter = readNumber(scanner, "New chapter: ",
+                0, selected.getTotalChapters());
+
+        if (chapter == null) {
+            return;
+        }
+
+        selected.updateChapter(chapter);
+        System.out.println("Progress updated!");
+        saveLibrary(novels);
+    }
+
+    private static Integer readNumber(Scanner scanner, String prompt,
+                                      int minimum, int maximum) {
+        while (true) {
+            System.out.print(prompt);
+
+            if (!scanner.hasNextLine()) {
+                return null;
+            }
+
+            String input = scanner.nextLine().trim();
+
+            try {
+                int number = Integer.parseInt(input);
+
+                if (number >= minimum && number <= maximum) {
+                    return number;
+                }
+            } catch (NumberFormatException e) {
+                // Invalid numbers are handled with the same message as
+                // out-of-range values so the user can simply retry.
+            }
+
+            System.out.println("Enter a valid number between "
+                    + minimum + " and " + maximum + ".");
+        }
+    }
+
+    private static void saveLibrary(List<Novel> novels) {
+        try {
+            NovelStorage.save(SAVE_FILE, novels);
+            System.out.println("Library saved!");
+        } catch (IOException e) {
+            System.out.println("Could not save library: " + e.getMessage());
+        }
+    }
+}
